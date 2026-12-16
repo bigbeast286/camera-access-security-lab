@@ -1,0 +1,276 @@
+{% extends "base.html" %}
+{% block title %}Dashboard &middot; Camera Access Security Lab{% endblock %}
+
+{% block topbar %}
+<header class="topbar">
+  <span class="crumb">Workspace <span class="crumb-sep">/</span> <strong>Dashboard</strong></span>
+  <div class="topbar-chips">
+    <span class="top-chip"><span class="dot dot--green"></span>LOCAL ONLY</span>
+    <span class="top-chip">AUDIO OFF</span>
+    <span class="top-chip top-chip--mono">127.0.0.1</span>
+  </div>
+</header>
+{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <div>
+    <p class="eyebrow eyebrow--accent">Blue-team lab &middot; camera consent</p>
+    <h1>See exactly when a website<br>can use your camera</h1>
+    <p class="lead">This lab asks your browser for camera access the honest way: only when you click, only after
+      the official permission dialog, with a live indicator while the camera is on. Nothing is recorded,
+      uploaded or stored &mdash; the preview never leaves this tab.</p>
+  </div>
+  <ul class="hero-pills" aria-label="Key guarantees">
+    <li><span class="tick">01</span><div><strong>Click first</strong><small>Camera is idle until you act</small></div></li>
+    <li><span class="tick">02</span><div><strong>Browser decides</strong><small>Official permission dialog only</small></div></li>
+    <li><span class="tick">03</span><div><strong>Always visible</strong><small>Active badge, timer and browser dot</small></div></li>
+    <li><span class="tick">04</span><div><strong>Stops cleanly</strong><small>Every track ends on Stop / hide / close</small></div></li>
+  </ul>
+</section>
+
+<div class="layout-grid">
+  <!-- ============================================================ camera -->
+  <section class="card card--camera" id="camera" aria-labelledby="camera-title">
+    <div class="card-head">
+      <div>
+        <p class="eyebrow">Live preview</p>
+        <h2 id="camera-title">Camera access</h2>
+      </div>
+      <span id="cameraBadge" class="badge badge--off" data-state="off">
+        <span class="dot"></span><span id="cameraBadgeText">CAMERA OFF</span>
+      </span>
+    </div>
+
+    <div class="stage" id="stage">
+      <video id="preview" class="stage-video" autoplay playsinline muted hidden></video>
+
+      <div class="stage-placeholder" id="placeholder">
+        <span class="stage-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2.5" y="6" width="13" height="12" rx="3"/><path d="M15.5 10.5 21.5 7v10l-6-3.5z"/><path d="M3 3l18 18"/>
+          </svg>
+        </span>
+        <strong>Camera is off</strong>
+        <p>Press <em>Camera Access</em> and your browser will ask for permission. Nothing turns on before that.</p>
+      </div>
+
+      <div class="stage-live-ui" id="liveUi" hidden>
+        <div class="live-top">
+          <span class="live-pill"><span class="live-dot"></span>CAMERA ACTIVE</span>
+          <span class="live-timer mono" id="activeTimer">00:00</span>
+        </div>
+        <div class="live-bottom">Preview only &mdash; frames stay in this tab. Nothing is recorded or uploaded.</div>
+      </div>
+    </div>
+
+    <div class="controls" role="group" aria-label="Camera controls">
+      <button id="btnAccess" class="btn btn-primary" type="button">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="2.5" y="6" width="13" height="12" rx="3"/><path d="M15.5 10.5 21.5 7v10l-6-3.5z"/>
+        </svg>
+        Camera Access
+      </button>
+      <button id="btnStart" class="btn btn-secondary" type="button">Start Camera</button>
+      <button id="btnStop" class="btn btn-danger" type="button" disabled>Stop Camera</button>
+      <button id="btnShot" class="btn btn-shot" type="button" disabled>
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 8h3l1.5-2.5h7L17 8h3v11H4z"/><circle cx="12" cy="13.5" r="3.4"/>
+        </svg>
+        Take Screenshot
+      </button>
+    </div>
+
+    <p class="hint" id="helperText">Camera is idle. Nothing has been requested from your browser yet.</p>
+
+    <div class="alert alert--error" id="errorBox" role="alert" hidden>
+      <strong id="errorTitle">Camera could not start</strong>
+      <p id="errorText"></p>
+    </div>
+
+    <div class="shot-preview" id="shotPreview" hidden>
+      <img id="shotImg" alt="Local screenshot taken from the live camera preview" width="160" height="90">
+      <div>
+        <strong>Snapshot saved locally</strong>
+        <p>Your browser downloaded the PNG to the Downloads folder. It was never sent to the server. This
+          thumbnail lives in page memory only and is cleared when you stop the camera.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ side column -->
+  <div class="col-side">
+    <section class="card" id="permission" aria-labelledby="perm-title">
+      <div class="card-head">
+        <div>
+          <p class="eyebrow">Session facts</p>
+          <h2 id="perm-title">Permission &amp; stream</h2>
+        </div>
+      </div>
+
+      <div class="perm-box" id="permBox" data-state="unknown">
+        <span class="perm-label">Browser permission status</span>
+        <strong id="permValue">Checking&hellip;</strong>
+        <p id="permNote">Reading the permission state from your browser.</p>
+      </div>
+
+      <dl class="facts">
+        <div><dt>Stream</dt><dd id="streamState">Stopped</dd></div>
+        <div><dt>Resolution</dt><dd id="resolutionInfo">&mdash;</dd></div>
+        <div><dt>Frame rate</dt><dd id="frameRateInfo">&mdash;</dd></div>
+        <div><dt>Video tracks</dt><dd id="trackCount">0</dd></div>
+        <div><dt>Audio requested</dt><dd id="audioState">Never</dd></div>
+        <div><dt>Active since</dt><dd id="activeSince">&mdash;</dd></div>
+      </dl>
+
+      <div class="switch-row">
+        <label class="switch" for="autoStopToggle">
+          <input type="checkbox" id="autoStopToggle" checked>
+          <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+          <span class="switch-text">Auto-stop when this tab is hidden</span>
+        </label>
+        <p class="hint hint--small">Recommended. Ending every track the moment the tab goes to the background is the
+          simplest defence against forgotten live cameras.</p>
+      </div>
+
+      <button id="btnPermCheck" class="btn btn-ghost btn-sm btn-wide" type="button">Re-check permission status</button>
+    </section>
+
+    <section class="card card--soft" aria-labelledby="rules-title">
+      <div class="card-head">
+        <div>
+          <p class="eyebrow">Rules of this lab</p>
+          <h2 id="rules-title">Consent by design</h2>
+        </div>
+      </div>
+      <ul class="guarantees">
+        <li>
+          <span class="tick">01</span>
+          <div><strong>Official browser prompt only</strong>
+            <p>We call the standard <code>getUserMedia()</code> API. Only your browser can approve or refuse it &mdash; no tricks, no bypasses, no pre-ticked boxes.</p></div>
+        </li>
+        <li>
+          <span class="tick">02</span>
+          <div><strong>Video only, audio never</strong>
+            <p>The request is <code>{ video: true, audio: false }</code>. The microphone is not part of this lab and the server sends a <code>Permissions-Policy</code> header that blocks it.</p></div>
+        </li>
+        <li>
+          <span class="tick">03</span>
+          <div><strong>No capture, no upload</strong>
+            <p>Frames are painted into a <code>&lt;video&gt;</code> tag only. There is no recorder, and the backend has no endpoint that accepts images, audio or video.</p></div>
+        </li>
+        <li>
+          <span class="tick">04</span>
+          <div><strong>One click, one session</strong>
+            <p>Reopening the camera always needs a fresh click. Reloading the page, hiding the tab (optional) or closing it stops every track immediately.</p></div>
+        </li>
+      </ul>
+    </section>
+  </div>
+</div>
+
+<!-- ============================================================ activity log -->
+<section class="card" id="activity" aria-labelledby="activity-title">
+  <div class="card-head">
+    <div>
+      <p class="eyebrow">Audit trail</p>
+      <h2 id="activity-title">Activity log <span class="count-pill" id="logCount">0</span></h2>
+    </div>
+    <div class="btn-row">
+      <button id="btnRefreshLogs" class="btn btn-ghost btn-sm" type="button">Refresh</button>
+      {% if not public_mode %}
+      <button id="btnClearLogs" class="btn btn-ghost btn-sm btn-danger-text" type="button">Clear log</button>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="log-wrap" tabindex="0" aria-label="Activity log entries">
+    <table class="log-table">
+      <thead>
+        <tr>
+          <th scope="col" class="col-id">#</th>
+          <th scope="col" class="col-ts">Timestamp</th>
+          <th scope="col" class="col-ev">Event</th>
+          <th scope="col">Detail</th>
+        </tr>
+      </thead>
+      <tbody id="logBody">
+        <tr class="log-empty"><td colspan="4">No activity recorded yet.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  {% if public_mode %}
+  <p class="hint hint--small">Public demo: these plain-text entries are stored in the local <code>lab.db</code> on the
+    server (newest 500 kept) and are <strong>shared by all visitors</strong>. Clearing is disabled. Timestamps are stored
+    in UTC and shown here in your timezone. No image, audio or video data is ever logged.</p>
+  {% else %}
+  <p class="hint hint--small">Plain-text entries stored locally in <code>lab.db</code> (newest 500 kept). Timestamps come
+    from the local server (UTC in the database, shown here in your timezone). No image, audio or video data is ever logged.</p>
+  {% endif %}
+</section>
+
+<!-- ============================================================ checklist + teaser -->
+<div class="grid-2">
+  <section class="card" id="checklist" aria-labelledby="checklist-title">
+    <div class="card-head">
+      <div>
+        <p class="eyebrow">Harden your browser</p>
+        <h2 id="checklist-title">Camera privacy checklist</h2>
+      </div>
+      <span class="count-pill" id="checklistProgressText">0 / 10</span>
+    </div>
+    <div class="progress" role="progressbar" aria-label="Checklist progress" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0" id="checklistProgress">
+      <span class="progress-bar" id="checklistBar"></span>
+    </div>
+
+    <ul class="checklist" id="checklistList">
+      <li><label class="check-item"><input type="checkbox" data-key="lock_screen">
+        <span><strong>Lock your screen</strong> whenever you step away from the PC.</span></label></li>
+      <li><label class="check-item"><input type="checkbox" data-key="trust_indicator">
+        <span><strong>Trust the browser dot and webcam LED</strong> over any in-page &ldquo;camera off&rdquo; label.</span></label></li>
+      <li><label class="check-item"><input type="checkbox" data-key="audit_permissions">
+        <span><strong>Audit site permissions monthly</strong> from the padlock / site-controls icon &rarr; Camera.</span></label></li>
+      <li><label class="check-item"><input type="checkbox" data-key="revoke_idle">
+        <span><strong>Revoke camera access</strong> from sites you no longer use or don&rsquo;t recognise.</span></label></li>
+      <li><label class="check-item"><input type="checkbox" data-key="verify_domain">
+        <span><strong>Grant only on HTTPS</strong> pages whose domain you typed or independently verified.</span></label></li>
+      <li><label class="check-item"><input type="checkbox" data-key="deny_microphone">
+        <span><strong>Deny the microphone</strong> if a site only needs the camera &mdash; don&rsquo;t bundle permissions.</span></label></li>
+      <li><label class="check-item"><input type="checkbox" data-key="audit_extensions">
+        <span><strong>Audit browser extensions</strong> and remove anything you don&rsquo;t recognise or no longer use.</span></label></li>
+      <li><label class="check-item"><input type="checkbox" data-key="cover_lens">
+        <span><strong>Use a lens cover or privacy shutter</strong> when the camera isn&rsquo;t needed.</span></label></li>
+      <li><label class="check-item"><input type="checkbox" data-key="separate_profile">
+        <span><strong>Keep a separate browser profile</strong> for labs and risky browsing.</span></label></li>
+      <li><label class="check-item"><input type="checkbox" data-key="keep_updated">
+        <span><strong>Keep Windows, your browser and security software updated.</strong></span></label></li>
+    </ul>
+    <div class="checklist-foot">
+      <button id="btnResetChecklist" class="btn btn-ghost btn-sm" type="button">Reset checklist</button>
+      <span class="hint hint--small">Saved only in this browser (localStorage).</span>
+    </div>
+  </section>
+
+  <section class="card card--warn" aria-labelledby="teaser-title">
+    <p class="eyebrow eyebrow--danger">Know the attack</p>
+    <h2 id="teaser-title">How malicious sites abuse camera access</h2>
+    <p class="card-lead">The browser prompt is honest &mdash; the page behind it is not always. These are the patterns
+      this lab exists to teach you to spot.</p>
+    <ul class="redflags">
+      <li><strong>Social engineering:</strong> fake &ldquo;verify you&rsquo;re human&rdquo; checks, face filters or QR-scan prompts.</li>
+      <li><strong>One-time consent, silent reuse:</strong> a site gets permission once, then reopens the camera on later visits without asking again.</li>
+      <li><strong>Fake &ldquo;camera off&rdquo; UI:</strong> the page says it&rsquo;s off while the browser&rsquo;s camera indicator is still lit.</li>
+      <li><strong>Permission bundling:</strong> asking for microphone, camera and location together so you approve everything at once.</li>
+      <li><strong>Capture and exfiltration:</strong> frames recorded to a canvas or uploader while the preview looks harmless.</li>
+    </ul>
+    <a class="btn btn-secondary btn-wide" href="{{ url_for('simulator') }}">Try the phishing simulator &rarr;</a>
+    <a class="btn btn-ghost btn-wide" href="{{ url_for('security_page') }}">Read the full security guide &rarr;</a>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/camera.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/checklist.js') }}" defer></script>
+{% endblock %}

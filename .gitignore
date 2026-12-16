@@ -1,0 +1,12 @@
+# local environment & data
+.venv/
+__pycache__/
+*.pyc
+lab.db
+*.log
+
+# editor / OS noise
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini

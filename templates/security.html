@@ -1,0 +1,312 @@
+{% extends "base.html" %}
+{% block title %}Security guide &middot; Camera Access Security Lab{% endblock %}
+
+{% block topbar %}
+<header class="topbar">
+  <span class="crumb">Workspace <span class="crumb-sep">/</span> <strong>Security guide</strong></span>
+  <div class="topbar-chips">
+    <span class="top-chip"><span class="dot dot--amber"></span>EDUCATION ONLY</span>
+    <span class="top-chip">DEFENCE PLAYBOOK</span>
+  </div>
+</header>
+{% endblock %}
+
+{% block content %}
+<section class="hero hero--compact">
+  <div>
+    <p class="eyebrow eyebrow--danger">Security guide</p>
+    <h1>How camera permissions get abused &mdash; and how to stop it</h1>
+    <p class="lead">The browser's permission dialog is honest. The page behind it is not always. This guide explains
+      the real techniques malicious sites and software use to get your camera, the red flags that give them away,
+      and the controls that shut them down.</p>
+  </div>
+</section>
+
+<div class="callout callout--info">
+  <strong>Short version</strong>
+  <p>A browser permission is granted <em>per site (origin)</em>, not per click. Many browsers remember an
+    &ldquo;Allow&rdquo; for that site, so a later visit can reopen the camera without showing the dialog again in the
+    same way. That is why a single careless click matters &mdash; and why the browser's own camera indicator,
+    the webcam LED and the permission settings are the only signals you can fully trust.</p>
+</div>
+
+<div class="callout callout--danger">
+  <strong>What this lab deliberately refuses to do</strong>
+  <p>A &ldquo;one-time permission, then silent camera&rdquo; design &mdash; asking once and then using the camera
+    without the person noticing &mdash; is the exact dark pattern this guide teaches you to recognise. It is
+    non-consensual surveillance, regardless of whether it is wrapped in an &ldquo;educational&rdquo; or
+    &ldquo;security&rdquo; label. This lab never auto-starts the camera on page load, never hides that it is active,
+    and stops every track when you press Stop, hide the tab or close it. If any tool or &ldquo;lab&rdquo; promises
+    hidden camera access after one click, treat it as spyware: do not run it and do not share it.</p>
+</div>
+
+<!-- ============================================================ 1. what permission means -->
+<section class="card guide-section" aria-labelledby="s1">
+  <div class="card-head">
+    <div>
+      <p class="eyebrow">01 &middot; Fundamentals</p>
+      <h2 id="s1">What the browser actually grants</h2>
+    </div>
+  </div>
+  <div class="prose">
+    <p>The <code>navigator.mediaDevices.getUserMedia()</code> API is the only way a normal website can reach your
+      camera. It hands the page a <code>MediaStream</code> containing raw video frames that JavaScript can draw,
+      process or send anywhere. Because of that, every modern browser gates it behind an origin-scoped permission
+      and only works in a secure context (HTTPS, or <code>http://127.0.0.1</code> for local development).</p>
+  </div>
+  <ol class="flow">
+    <li class="flow-step">
+      <span class="flow-num">1</span>
+      <div><strong>Page calls the API</strong><small>Usually from a click handler, sometimes on load if the site already has permission.</small></div>
+    </li>
+    <li class="flow-step">
+      <span class="flow-num">2</span>
+      <div><strong>Browser checks its permission store</strong><small>Permission is remembered per origin (scheme + host + port), not per page view.</small></div>
+    </li>
+    <li class="flow-step">
+      <span class="flow-num">3</span>
+      <div><strong>Prompt or remembered decision</strong><small>Chrome / Edge remember Allow or Block. Firefox can ask again unless you tick &ldquo;Remember&rdquo;.</small></div>
+    </li>
+    <li class="flow-step">
+      <span class="flow-num">4</span>
+      <div><strong>Stream stays live until stopped</strong><small>Every track keeps running until the page calls <code>track.stop()</code>, the tab closes or the browser revokes it.</small></div>
+    </li>
+  </ol>
+</section>
+
+<!-- ============================================================ 2. attacks -->
+<section class="card guide-section" aria-labelledby="s2">
+  <div class="card-head">
+    <div>
+      <p class="eyebrow">02 &middot; Threat catalogue</p>
+      <h2 id="s2">Eight ways camera access gets misused</h2>
+    </div>
+  </div>
+
+  <div class="attack-grid">
+    <article class="attack">
+      <header class="attack-head"><span class="tag tag--high">High risk</span><h3>1. Social-engineering prompts</h3></header>
+      <p class="attack-label">How it works</p>
+      <p>Pages disguise the camera request as a fake &ldquo;Verify you are human&rdquo; check, face-filter game,
+        QR-code scanner or age check, then pressure you to click Allow.</p>
+      <p class="attack-label">Red flags</p>
+      <p>The page asks for a face scan to prove you are not a robot, wants a selfie for something trivial, or shows
+        its own fake &ldquo;Allow&rdquo; button instead of the real browser dialog.</p>
+      <p class="attack-label">Defence</p>
+      <p>Only the browser's own dialog (top bar / under the address bar) can grant access. Never click a permission
+        button drawn inside the page.</p>
+    </article>
+
+    <article class="attack">
+      <header class="attack-head"><span class="tag tag--high">High risk</span><h3>2. One-time consent, silent reuse</h3></header>
+      <p class="attack-label">How it works</p>
+      <p>A site gets an innocent-looking &ldquo;Allow&rdquo; once (for a filter or test call). The browser remembers
+        the choice for that origin, so a later visit can call the camera API again without a fresh dialog. The page
+        just needs to be open &mdash; the preview can be hidden off-screen or behind a &ldquo;camera off&rdquo; label.</p>
+      <p class="attack-label">Red flags</p>
+      <p>The camera indicator lights up on a site you are not using, the page feels heavier than it should, or a
+        &ldquo;camera test&rdquo; site wants to stay open after the test.</p>
+      <p class="attack-label">Defence</p>
+      <p>Revoke the permission when you finish (padlock/site controls &rarr; Camera &rarr; Reset), prefer browsers or
+        settings that clear permissions when the window closes, and close tabs you are not using.</p>
+    </article>
+
+    <article class="attack">
+      <header class="attack-head"><span class="tag tag--high">High risk</span><h3>3. Fake &ldquo;camera off&rdquo; UI</h3></header>
+      <p class="attack-label">How it works</p>
+      <p>The page shows a poster image or a &ldquo;camera disabled&rdquo; message while a live stream is actually
+        running and being drawn somewhere you cannot see.</p>
+      <p class="attack-label">Red flags</p>
+      <p>Any in-page indicator that contradicts the browser's camera icon, the OS camera light, or the site-controls
+        panel.</p>
+      <p class="attack-label">Defence</p>
+      <p>Trust the browser chrome and the physical LED. They are rendered by the browser/OS, outside the page's
+        reach.</p>
+    </article>
+
+    <article class="attack">
+      <header class="attack-head"><span class="tag tag--med">Medium risk</span><h3>4. Permission bundling &amp; fatigue</h3></header>
+      <p class="attack-label">How it works</p>
+      <p>Requests for microphone, camera, location and notifications appear together, or a site keeps re-prompting
+        until you approve everything out of annoyance.</p>
+      <p class="attack-label">Red flags</p>
+      <p>A note-taking or quiz site asking for camera and microphone, or repeated prompts right after you clicked Block.</p>
+      <p class="attack-label">Defence</p>
+      <p>Approve one capability at a time and only what the task needs. A Block is an answer &mdash; you never have to
+        try again.</p>
+    </article>
+
+    <article class="attack">
+      <header class="attack-head"><span class="tag tag--high">High risk</span><h3>5. Capture &amp; exfiltration</h3></header>
+      <p class="attack-label">How it works</p>
+      <p>While the preview looks harmless, frames are copied to a hidden canvas, encoded with <code>MediaRecorder</code>
+        or a WebSocket/WebRTC channel and uploaded to a server or live-streamed to someone else.</p>
+      <p class="attack-label">Red flags</p>
+      <p>Unexpected upload traffic in DevTools, a &ldquo;recording&rdquo; or &ldquo;analysis&rdquo; claim with no
+        privacy policy, or requests to keep the tab open and visible.</p>
+      <p class="attack-label">Defence</p>
+      <p>Close the tab and revoke permission; use browser network tools or a firewall to see which sites are uploading;
+        never share sensitive content in front of a camera you do not control.</p>
+    </article>
+
+    <article class="attack">
+      <header class="attack-head"><span class="tag tag--high">High risk</span><h3>6. Malicious browser extensions</h3></header>
+      <p class="attack-label">How it works</p>
+      <p>Extensions run with elevated privileges in your browser. A rogue or compromised extension can inject scripts
+        into pages, modify what you see, or use camera access you granted to a site.</p>
+      <p class="attack-label">Red flags</p>
+      <p>Extensions you do not remember installing, &ldquo;PDF converter&rdquo; / &ldquo;shopping helper&rdquo; add-ons
+        asking for all-site access, or new toolbars and search engines.</p>
+      <p class="attack-label">Defence</p>
+      <p>Install the minimum, review permissions, remove unused extensions, and avoid loading unpacked extensions from
+        strangers.</p>
+    </article>
+
+    <article class="attack">
+      <header class="attack-head"><span class="tag tag--med">Medium risk</span><h3>7. Fake permission pop-ups &amp; lookalike domains</h3></header>
+      <p class="attack-label">How it works</p>
+      <p>A site imitates the browser UI with HTML/CSS, or lives on a lookalike domain, hoping you will type
+        credentials or approve camera access to &ldquo;finish signing in&rdquo;.</p>
+      <p class="attack-label">Red flags</p>
+      <p>&ldquo;Windows camera permission&rdquo; dialogs inside a web page, misspelled domains, or a permission request
+        during a banking / email login.</p>
+      <p class="attack-label">Defence</p>
+      <p>Real prompts are part of browser chrome and cannot be styled by the site. Check the full host in the address
+        bar before every Allow.</p>
+    </article>
+
+    <article class="attack">
+      <header class="attack-head"><span class="tag tag--high">High risk</span><h3>8. &ldquo;Camera hacker&rdquo; apps &amp; stalkerware</h3></header>
+      <p class="attack-label">How it works</p>
+      <p>Outside the browser, installed apps can request the camera directly. Scam apps advertise &ldquo;spy on any
+        camera&rdquo;, while real stalkerware is hidden inside a phone or PC app that someone persuaded you to install.</p>
+      <p class="attack-label">Red flags</p>
+      <p>Any download that claims to access another person's camera; unknown admin apps, accessibility services, or
+        battery / data drain on a personal phone.</p>
+      <p class="attack-label">Defence</p>
+      <p>Never install such software &mdash; it is both malicious and illegal. On Windows, review Settings &rarr;
+        Privacy &amp; security &rarr; Camera and the list of desktop apps; on Android/iOS, revoke camera from
+        unexpected apps, check access &rarr; camera, and run a trusted mobile security scan.</p>
+    </article>
+  </div>
+</section>
+
+<!-- ============================================================ 3. lab controls -->
+<section class="card guide-section" aria-labelledby="s3">
+  <div class="card-head">
+    <div>
+      <p class="eyebrow">03 &middot; Guardrails in this project</p>
+      <h2 id="s3">How this lab enforces consent</h2>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="cmp-table">
+      <thead>
+        <tr><th scope="col">Control</th><th scope="col">How it is implemented</th><th scope="col">Where</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Explicit click only</td><td><code>getUserMedia()</code> is called only from the Camera Access / Start Camera click handlers. There is no auto-start on load.</td><td><code>static/js/camera.js</code></td></tr>
+        <tr><td>Official browser dialog</td><td>Standard <code>navigator.mediaDevices.getUserMedia({ video: &hellip;, audio: false })</code>. No permission tricks or bypasses.</td><td><code>camera.js</code></td></tr>
+        <tr><td>Video only</td><td><code>audio: false</code>, any stray audio track is stopped defensively, and the server sends <code>Permissions-Policy: microphone=()</code>.</td><td><code>camera.js</code>, <code>app.py</code></td></tr>
+        <tr><td>Visible active state</td><td>&ldquo;CAMERA ACTIVE&rdquo; badge, pulsing live overlay, elapsed timer and a <code>&#9679; CAMERA ACTIVE</code> tab title while streaming.</td><td><code>camera.js</code></td></tr>
+        <tr><td>Complete stop</td><td>Stop Camera calls <code>track.stop()</code> on every track, pauses the video, clears <code>srcObject</code>, clears the preview and the local thumbnail.</td><td><code>camera.js</code></td></tr>
+        <tr><td>Tab hide / close / reload</td><td>Auto-stop on <code>visibilitychange</code> (on by default); <code>pagehide</code> stops all tracks and writes a final log entry via <code>sendBeacon</code>.</td><td><code>camera.js</code></td></tr>
+        <tr><td>No media reaches the server</td><td>No upload route exists. Screenshots are drawn on a local canvas, saved by the browser download, and never posted. API bodies are capped at 4&nbsp;KB.</td><td><code>camera.js</code>, <code>app.py</code></td></tr>
+        <tr><td>Hardened responses</td><td>Strict CSP (<code>script-src 'self'</code>), <code>X-Frame-Options: DENY</code>, <code>nosniff</code>, <code>Referrer-Policy: no-referrer</code>, <code>Permissions-Policy</code>.</td><td><code>app.py</code></td></tr>
+        <tr><td>Text-only audit trail</td><td>Allow-listed event names only, detail sanitised and capped at 160 characters, stored in local <code>lab.db</code> (newest 500 rows).</td><td><code>app.py</code>, <code>schema.sql</code></td></tr>
+        <tr><td>Loopback only</td><td>Flask binds to <code>127.0.0.1</code> with <code>debug=False</code>, so other devices on your network cannot reach it.</td><td><code>app.py</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ============================================================ 4. response -->
+<section class="card guide-section" aria-labelledby="s4">
+  <div class="card-head">
+    <div>
+      <p class="eyebrow">04 &middot; Incident response</p>
+      <h2 id="s4">If you suspect a site is already using your camera</h2>
+    </div>
+  </div>
+  <ol class="steps">
+    <li><strong>Look for the real indicator.</strong> Check the browser's camera icon in the address bar / toolbar and
+      the webcam LED. If either is active, the camera is live right now &mdash; no in-page label can override that.</li>
+    <li><strong>Revoke the permission immediately.</strong> Chrome / Edge: click the padlock or site-controls icon
+      &rarr; <em>Camera</em> &rarr; <em>Reset permission</em> or <em>Block</em>. Firefox: padlock &rarr;
+      <em>Clear permission</em>. Safari: Settings &rarr; Websites &rarr; Camera.</li>
+    <li><strong>Close the tab and, if unsure, the whole browser.</strong> Closing the tab ends every track that belonged
+      to it; a full restart also clears suspicious in-memory sessions.</li>
+    <li><strong>Audit extensions and installed apps.</strong> Remove anything you don't recognise from
+      <code>edge://extensions</code> / <code>chrome://extensions</code> and from Windows
+      Settings &rarr; Privacy &amp; security &rarr; Camera &rarr; <em>Let desktop apps access your camera</em>.</li>
+    <li><strong>Scan the machine</strong> with Microsoft Defender (or your antivirus) and check startup apps. Change
+      passwords from a different, trusted device if you entered credentials on the suspicious page.</li>
+    <li><strong>Cover the lens when idle</strong> and keep Windows and the browser updated. If you believe private
+      footage was captured or used to threaten you, keep evidence and report it &mdash; in India, the National Cyber
+      Crime Reporting Portal (cybercrime.gov.in) or helpline 1930 &mdash; and tell someone you trust.</li>
+  </ol>
+</section>
+
+<!-- ============================================================ 5. exercises -->
+<section class="card guide-section" aria-labelledby="s5">
+  <div class="card-head">
+    <div>
+      <p class="eyebrow">05 &middot; Practice</p>
+      <h2 id="s5">Test the lab yourself</h2>
+    </div>
+  </div>
+  <div class="exercise-grid">
+    <article class="exercise">
+      <span class="exercise-num">A</span>
+      <h3>Deny the prompt</h3>
+      <p>Click <em>Camera Access</em> and press <em>Block</em> in the browser dialog. The preview must stay hidden,
+        the permission card must read <em>Blocked</em>, and the log must show <code>camera_requested</code> followed by
+        <code>camera_denied</code>.</p>
+    </article>
+    <article class="exercise">
+      <span class="exercise-num">B</span>
+      <h3>Allow, then stop</h3>
+      <p>Click <em>Camera Access</em> and allow. Confirm the badge, timer, live overlay, tab-title dot and the browser's
+        own camera indicator. Press <em>Stop Camera</em> &mdash; the browser indicator must disappear, and the log shows
+        <code>camera_stopped</code>. The permission card still reads <em>Granted</em>: the browser remembered the
+        origin.</p>
+    </article>
+    <article class="exercise">
+      <span class="exercise-num">C</span>
+      <h3>Screenshot is local only</h3>
+      <p>With the camera live, press <em>Take Screenshot</em>. A PNG lands in Downloads and a thumbnail appears in the
+        page. Open DevTools &rarr; Network: the only request is a tiny text <code>POST /api/logs</code>. No image data
+        is transmitted.</p>
+    </article>
+    <article class="exercise">
+      <span class="exercise-num">D</span>
+      <h3>Automatic stop</h3>
+      <p>Keep &ldquo;Auto-stop when this tab is hidden&rdquo; on, start the camera, then switch to another tab. Coming
+        back should show the camera off and a <code>camera_stopped</code> entry with the reason &ldquo;tab hidden&rdquo;.</p>
+    </article>
+    <article class="exercise">
+      <span class="exercise-num">E</span>
+      <h3>Close and reload</h3>
+      <p>Start the camera and close the tab without pressing Stop. The webcam LED must go out immediately; reloading
+        returns to the idle state. A <code>camera_stopped</code> entry (&ldquo;page closed or reloaded&rdquo;) is
+        written via <code>sendBeacon</code>.</p>
+    </article>
+    <article class="exercise">
+      <span class="exercise-num">F</span>
+      <h3>Probe the backend</h3>
+      <p>Inspect response headers (CSP, <code>Permissions-Policy</code>). Try <code>POST /api/logs</code> with an
+        unknown event &mdash; it returns <code>400</code>. Send more than 4&nbsp;KB &mdash; it returns <code>413</code>.
+        There is simply no endpoint that accepts frames.</p>
+    </article>
+  </div>
+  <div class="guide-cta">
+    <a class="btn btn-primary" href="{{ url_for('simulator') }}">Try the phishing simulator &rarr;</a>
+    <a class="btn btn-ghost" href="{{ url_for('dashboard') }}">&larr; Back to the dashboard</a>
+    <span class="hint">Remember: any project that promises hidden camera access after a single click is not a lab &mdash; it is spyware.</span>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+{% endblock %}

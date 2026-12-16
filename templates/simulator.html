@@ -1,0 +1,208 @@
+{% extends "base.html" %}
+{% block title %}Phishing simulator &middot; Camera Access Security Lab{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/simulator.css') }}">
+{% endblock %}
+
+{% block topbar %}
+<header class="topbar">
+  <span class="crumb">Workspace <span class="crumb-sep">/</span> <strong>Phishing simulator</strong></span>
+  <div class="topbar-chips">
+    <span class="top-chip"><span class="dot dot--amber"></span>SIMULATION &middot; SAFE</span>
+    <span class="top-chip">NO REAL CAMERA ACCESS</span>
+  </div>
+</header>
+{% endblock %}
+
+{% block content %}
+<section class="hero hero--compact">
+  <div>
+    <p class="eyebrow eyebrow--accent">Detection training &middot; no camera used</p>
+    <h1>Spot the fake camera prompt</h1>
+    <p class="lead">Below is a <strong>simulated</strong> malicious &ldquo;verify you are human&rdquo; page. It looks like it is
+      asking for your camera, but it <strong>never calls <code>getUserMedia()</code></strong> and your real camera stays
+      completely untouched. Click the suspicious parts of the mock page to reveal the red flags, then decide what you
+      would do.</p>
+  </div>
+</section>
+
+<div class="sim-banner" role="note">
+  <span class="sim-banner-tag">SAFE SIMULATION</span>
+  <p>This page is a drawing, not a working camera prompt. The buttons below are fake. No permission dialog will appear,
+    no webcam LED will turn on, and nothing is requested from your browser. <strong>Real camera: never touched.</strong></p>
+</div>
+
+<div class="sim-grid">
+  <!-- ======================================================== mock page -->
+  <section class="card sim-card" aria-labelledby="mock-title">
+    <div class="card-head">
+      <div>
+        <p class="eyebrow">Mock malicious page</p>
+        <h2 id="mock-title">Click the red flags</h2>
+      </div>
+      <span class="sim-status" id="simCameraStatus"><span class="dot dot--green"></span>REAL CAMERA OFF</span>
+    </div>
+
+    <div class="mock-window" id="mockSite" aria-label="Simulated malicious web page">
+      <!-- fake browser chrome drawn by the attacker page -->
+      <div class="mock-chrome">
+        <span class="mock-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+        <button type="button" class="mock-url" data-flag="lookalike_domain" title="Click to inspect the address">
+          <span class="mock-url-warn">Not secure</span>
+          <span class="mock-url-text">http://face-verify-secure-login.xyz/verify</span>
+        </button>
+        <span class="mock-chrome-note">drawn by the page!</span>
+      </div>
+
+      <div class="mock-body">
+        <div class="mock-brand" aria-hidden="true">
+          <span class="mock-logo">SV</span>
+          <span><strong>SecureVerify</strong><small>Human Verification Portal</small></span>
+        </div>
+
+        <h3 class="mock-h">Verify you are human</h3>
+        <p class="mock-p">To continue to your account, complete the quick face scan below.</p>
+
+        <button type="button" class="mock-timer" data-flag="urgency">
+          <span aria-hidden="true">&#9201;</span> Offer expires in <strong id="mockCountdown">00:30</strong> &mdash; or your account will be suspended
+        </button>
+
+        <div class="mock-prompt" data-flag="fake_allow" role="button" tabindex="0">
+          <div class="mock-prompt-head">
+            <span class="mock-prompt-ico" aria-hidden="true">&#128247;</span>
+            <div>
+              <strong>face-verify-secure-login.xyz wants to use your camera</strong>
+              <small>Click <b>Allow</b> to start the face scan</small>
+            </div>
+          </div>
+          <div class="mock-prompt-actions">
+            <span class="mock-fake-btn">Block</span>
+            <span class="mock-fake-btn mock-fake-btn--allow">Allow</span>
+          </div>
+          <p class="mock-prompt-note">Looks like a browser dialog? It was drawn with HTML inside the page. Click it to see why that matters.</p>
+        </div>
+
+        <p class="mock-p">Or press the button below to begin:</p>
+        <button type="button" class="mock-scan-btn" data-flag="face_scan">
+          <span aria-hidden="true">&#128248;</span> Scan my face to prove I am a human
+        </button>
+
+        <p class="mock-fineprint" data-flag="bundling">
+          By continuing you agree to allow <b>camera</b>, <b>microphone</b>, <b>location</b> and <b>notifications</b>.
+        </p>
+
+        <p class="mock-trust" data-flag="trust_claim">
+          &#128274; Your video is never stored &mdash; 100% secure. (No privacy policy. No company address. No contact.)
+        </p>
+
+        <div class="mock-footer">
+          <span>&copy; 2026 SecureVerify</span>
+          <span class="mock-footer-links" data-flag="trust_claim">Privacy &middot; Terms &middot; Contact <em>(all dead links)</em></span>
+        </div>
+      </div>
+    </div>
+
+    <p class="hint hint--small">Every suspicious element is clickable. Nothing on this mock page actually requests a
+      camera, microphone or location &mdash; it is plain HTML and CSS.</p>
+  </section>
+
+  <!-- ======================================================== analyst panel -->
+  <div class="col-side">
+    <section class="card" aria-labelledby="hunt-title">
+      <div class="card-head">
+        <div>
+          <p class="eyebrow">Analyst panel</p>
+          <h2 id="hunt-title">Red flag hunt <span class="count-pill" id="flagCount">0 / 6</span></h2>
+        </div>
+      </div>
+
+      <div class="progress" role="progressbar" aria-label="Red flags found" aria-valuemin="0" aria-valuemax="6"
+           aria-valuenow="0" id="flagProgress">
+        <span class="progress-bar" id="flagBar"></span>
+      </div>
+
+      <ul class="flag-list" id="flagList">
+        <li data-flag="lookalike_domain"><span class="flag-dot"></span><div><strong>Lookalike, insecure address</strong><p class="flag-why" hidden></p></div></li>
+        <li data-flag="fake_allow"><span class="flag-dot"></span><div><strong>Fake in-page &ldquo;browser dialog&rdquo;</strong><p class="flag-why" hidden></p></div></li>
+        <li data-flag="urgency"><span class="flag-dot"></span><div><strong>Countdown &amp; threat</strong><p class="flag-why" hidden></p></div></li>
+        <li data-flag="face_scan"><span class="flag-dot"></span><div><strong>Face scan for a trivial task</strong><p class="flag-why" hidden></p></div></li>
+        <li data-flag="bundling"><span class="flag-dot"></span><div><strong>Permission bundling</strong><p class="flag-why" hidden></p></div></li>
+        <li data-flag="trust_claim"><span class="flag-dot"></span><div><strong>Unprovable trust claim</strong><p class="flag-why" hidden></p></div></li>
+      </ul>
+
+      <div class="btn-row sim-btn-row">
+        <button type="button" class="btn btn-ghost btn-sm" id="btnRevealFlags">Reveal all flags</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="btnResetSim">Reset simulation</button>
+      </div>
+    </section>
+
+    <section class="card card--soft" aria-labelledby="decide-title">
+      <div class="card-head">
+        <div>
+          <p class="eyebrow">Your move</p>
+          <h2 id="decide-title">What would you do?</h2>
+        </div>
+      </div>
+      <p class="card-lead">You land on that page for real. Choose your action &mdash; the simulator will explain what
+        would happen next.</p>
+      <div class="decision-row">
+        <button type="button" class="btn btn-danger" id="btnSimAllow">Press Allow</button>
+        <button type="button" class="btn btn-primary" id="btnSimBlock">Block &amp; leave</button>
+      </div>
+      <div class="sim-result" id="simResult" role="status" aria-live="polite" hidden>
+        <strong id="simResultTitle"></strong>
+        <p id="simResultText"></p>
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- ======================================================== debrief -->
+<section class="card sim-debrief" id="debrief" aria-labelledby="debrief-title" hidden>
+  <div class="card-head">
+    <div>
+      <p class="eyebrow eyebrow--accent">Debrief</p>
+      <h2 id="debrief-title">Real prompt vs. fake prompt</h2>
+    </div>
+  </div>
+  <div class="vs-grid">
+    <article class="vs-col vs-col--real">
+      <h3><span class="vs-tag vs-tag--real">REAL</span> Browser permission dialog</h3>
+      <ul>
+        <li>Drawn by the browser <strong>outside</strong> the page &mdash; a site cannot style it or copy it.</li>
+        <li>Shows the exact <strong>origin</strong> (scheme + host + port) it is asking for.</li>
+        <li>Asks for <strong>one</strong> capability at a time (camera <em>or</em> microphone), never bundled.</li>
+        <li>Has no countdown or threat &mdash; you can dismiss it or press Block safely.</li>
+        <li>Once allowed, the browser shows its own camera icon and the OS webcam LED lights up.</li>
+      </ul>
+    </article>
+    <article class="vs-col vs-col--fake">
+      <h3><span class="vs-tag vs-tag--fake">FAKE</span> Page-drawn &ldquo;dialog&rdquo;</h3>
+      <ul>
+        <li>HTML/CSS inside the page &mdash; it can say anything and look like anything.</li>
+        <li>Hides or fakes the address bar; uses <code>http://</code>, lookalike names and odd TLDs.</li>
+        <li>Uses urgency, fear and a fake countdown to rush you.</li>
+        <li>Bundles camera + microphone + location + notifications in fine print.</li>
+        <li>Demands a face scan for something that should never need one.</li>
+      </ul>
+    </article>
+  </div>
+  <div class="callout callout--info sim-debrief-note">
+    <strong>If you ever see the real thing</strong>
+    <p>Do not click Allow. Close the tab, revoke camera permission from the padlock / site-controls icon, and report
+      the page (in India: cybercrime.gov.in or 1930). Remember: the browser&rsquo;s camera icon and the webcam LED are the
+      indicators you can trust &mdash; never an in-page label. This simulator never requested your camera; the
+      &ldquo;REAL CAMERA OFF&rdquo; chip stayed green the whole time.</p>
+  </div>
+  <div class="btn-row">
+    <button type="button" class="btn btn-secondary btn-sm" id="btnSimReset2">Try again</button>
+    <a class="btn btn-ghost btn-sm" href="{{ url_for('security_page') }}">Read the security guide &rarr;</a>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/simulator.js') }}" defer></script>
+{% endblock %}
