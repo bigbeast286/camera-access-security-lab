@@ -3,6 +3,10 @@
 The lab is ready to host as a normal Python web service with HTTPS. HTTPS is important: it gives the
 site a secure context, so the real camera dashboard works on phones too (not only the simulator).
 
+- **GitHub repository:** <https://github.com/bigbeast286/camera-access-security-lab>
+- **One-click Render Blueprint:** <https://render.com/deploy?repo=https://github.com/bigbeast286/camera-access-security-lab>
+  (sign in with GitHub → **Apply** → wait for the HTTPS URL)
+
 ## Recommended: Render (free tier, HTTPS included)
 
 ### 1. Push the project to GitHub
